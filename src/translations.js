@@ -70,6 +70,8 @@ const translations = {
     prod_cat_hint: '왼쪽을 눌러 이동시키세요',
     prod_qr_view: 'QR 보기',
     prod_items_count: (n) => `${n}개`,
+    search_placeholder: '상품명 검색',
+    search_no_results: '검색 결과가 없어요',
 
     // 판매 입력
     sale_regular: '일반 판매',
@@ -242,6 +244,8 @@ const translations = {
     prod_cat_hint: 'Hold the left handle to reorder',
     prod_qr_view: 'View QR',
     prod_items_count: (n) => `${n} pcs`,
+    search_placeholder: 'Search items',
+    search_no_results: 'No results found',
 
     // 판매 입력
     sale_regular: 'Regular',
