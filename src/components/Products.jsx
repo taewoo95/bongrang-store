@@ -11,7 +11,7 @@
  */
 import { useState, useRef, useEffect } from 'react'
 import { getProducts, addProduct, updateProduct, deleteProduct, getCategories, addCategory, deleteCategory, reorderCategories } from '../store'
-import { Plus, Edit2, Trash2, X, Check, AlertTriangle, Tag, ChevronDown, ChevronUp, GripVertical, QrCode } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, Check, AlertTriangle, Tag, ChevronDown, ChevronUp, GripVertical, QrCode, Search } from 'lucide-react'
 import { QRViewModal } from './QRModal'
 import { useLang } from '../LangContext'
 
@@ -31,6 +31,7 @@ export default function Products() {
   const hintDelayTimer = useRef(null)
   const hintHideTimer  = useRef(null)
   const [activeCat, setActiveCat] = useState('all') // 'all' | categoryId | 'none'
+  const [search, setSearch] = useState('')
   const [collapsedCats, setCollapsedCats] = useState({})
   const [qrProduct, setQrProduct] = useState(null)
 
@@ -259,15 +260,17 @@ export default function Products() {
 
   // 필터링된 상품
   const validCatIds = new Set(categories.map(c => c.id))
-  const filteredProducts = activeCat === 'all' ? products
-    : activeCat === 'none' ? products.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
-    : products.filter(p => p.categoryId === activeCat)
+  const q = search.trim().toLowerCase()
+  const searched = q ? products.filter(p => p.name.toLowerCase().includes(q)) : products
+  const filteredProducts = activeCat === 'all' ? searched
+    : activeCat === 'none' ? searched.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
+    : searched.filter(p => p.categoryId === activeCat)
 
   // 카테고리별 그룹 (전체 보기일 때)
   const grouped = {}
   if (activeCat === 'all') {
-    categories.forEach(c => { grouped[c.id] = { cat: c, items: products.filter(p => p.categoryId === c.id) } })
-    const uncategorized = products.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
+    categories.forEach(c => { grouped[c.id] = { cat: c, items: searched.filter(p => p.categoryId === c.id) } })
+    const uncategorized = searched.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
     if (uncategorized.length > 0) grouped['none'] = { cat: { id: 'none', name: t('prod_uncategorized') }, items: uncategorized }
   }
 
@@ -490,11 +493,30 @@ export default function Products() {
         })}
       </div>
 
+      {/* 검색 */}
+      <div style={{ position: 'relative' }}>
+        <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+        <input
+          type="search" inputMode="search" enterKeyHint="search" value={search} onChange={e => setSearch(e.target.value)}
+          placeholder={t('search_placeholder')}
+          style={{ width: '100%', padding: '10px 36px 10px 34px', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: '16px', outline: 'none', background: '#fff' }}
+        />
+        {search && (
+          <button onClick={() => setSearch('')} aria-label="clear" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: '#94a3b8', display: 'flex', padding: '4px' }}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
       {/* 상품 목록 */}
       {products.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: '#94a3b8' }}>
           <p style={{ fontSize: '15px' }}>{t('prod_no_items')}</p>
           <p style={{ fontSize: '13px', marginTop: '8px' }}>{t('prod_no_items_sub')}</p>
+        </div>
+      ) : searched.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '40px 0', color: '#94a3b8' }}>
+          <p>{t('search_no_results')}</p>
         </div>
       ) : activeCat === 'all' ? (
         // 카테고리별 그룹 표시

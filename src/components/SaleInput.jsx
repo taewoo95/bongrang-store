@@ -9,7 +9,7 @@
  */
 import { useState, useRef, useLayoutEffect } from 'react'
 import { getProducts, getCategories, getGachaGrades, addGachaGrade, deleteGachaGrade, updateGachaGrade, addSale, addGachaSale, deductStock } from '../store'
-import { ShoppingCart, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ScanLine, Gift, Settings, X, Edit2 } from 'lucide-react'
+import { ShoppingCart, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ScanLine, Gift, Settings, X, Edit2, Search } from 'lucide-react'
 import { QRScanModal } from './QRModal'
 import { useLang } from '../LangContext'
 
@@ -123,12 +123,14 @@ function ProductButton({ p, isGacha, cart, gachaCart, gachaRemaining, onAdd, onA
   )
 }
 
-function ProductList({ isGacha, products, categories, activeCat, setActiveCat, cart, gachaCart, gachaRemaining, onAdd, onAddGacha, fmt, t }) {
+function ProductList({ isGacha, products, categories, activeCat, setActiveCat, search, setSearch, cart, gachaCart, gachaRemaining, onAdd, onAddGacha, fmt, t }) {
   if (products.length === 0) {
     return <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', textAlign: 'center', color: '#94a3b8' }}>{t ? t('sale_no_items') : '등록된 상품이 없어요.'}</div>
   }
   const validCatIds = new Set(categories.map(c => c.id))
   const btnProps = { isGacha, cart, gachaCart, gachaRemaining, onAdd, onAddGacha, fmt, t }
+  const q = search.trim().toLowerCase()
+  const shown = q ? products.filter(p => p.name.toLowerCase().includes(q)) : products
   return (
     <>
       <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px', marginBottom: '10px', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
@@ -140,10 +142,25 @@ function ProductList({ isGacha, products, categories, activeCat, setActiveCat, c
           }}>{c.name}</button>
         ))}
       </div>
-      {activeCat === 'all' ? (
+      <div style={{ position: 'relative', marginBottom: '12px' }}>
+        <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+        <input
+          type="search" inputMode="search" enterKeyHint="search" value={search} onChange={e => setSearch(e.target.value)}
+          placeholder={t ? t('search_placeholder') : '상품명 검색'}
+          style={{ width: '100%', padding: '10px 36px 10px 34px', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: '16px', outline: 'none', background: '#fff' }}
+        />
+        {search && (
+          <button onClick={() => setSearch('')} aria-label="clear" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: '#94a3b8', display: 'flex', padding: '4px' }}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
+      {shown.length === 0 ? (
+        <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', textAlign: 'center', color: '#94a3b8' }}>{t ? t('search_no_results') : '검색 결과가 없어요'}</div>
+      ) : activeCat === 'all' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {[...categories.map(c => ({ cat: c, items: products.filter(p => p.categoryId === c.id) })),
-            { cat: { id: 'none', name: t ? t('prod_uncategorized') : '미분류' }, items: products.filter(p => !p.categoryId || !validCatIds.has(p.categoryId)) }]
+          {[...categories.map(c => ({ cat: c, items: shown.filter(p => p.categoryId === c.id) })),
+            { cat: { id: 'none', name: t ? t('prod_uncategorized') : '미분류' }, items: shown.filter(p => !p.categoryId || !validCatIds.has(p.categoryId)) }]
             .filter(s => s.items.length > 0)
             .map(({ cat, items }) => (
               <div key={cat.id}>
@@ -155,8 +172,8 @@ function ProductList({ isGacha, products, categories, activeCat, setActiveCat, c
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {(activeCat === 'none'
-            ? products.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
-            : products.filter(p => p.categoryId === activeCat))
+            ? shown.filter(p => !p.categoryId || !validCatIds.has(p.categoryId))
+            : shown.filter(p => p.categoryId === activeCat))
             .map(p => <ProductButton key={p.id} p={p} {...btnProps} />)}
         </div>
       )}
@@ -178,6 +195,7 @@ export default function SaleInput({ onDone }) {
   const [doneData, setDoneData] = useState(null) // 완료 화면용 스냅샷
   const [expandProduct, setExpandProduct] = useState(true)
   const [activeCat, setActiveCat] = useState('all')
+  const [search, setSearch] = useState('')
   const [showScanner, setShowScanner] = useState(false)
   const [cartExpanded, setCartExpanded] = useState(false)
   const [cartDiscountPercent, setCartDiscountPercent] = useState(0)
@@ -540,7 +558,7 @@ export default function SaleInput({ onDone }) {
               <span style={{ fontSize: '15px', fontWeight: '700', color: '#475569' }}>{t('sale_select_items')}</span>
               {expandProduct ? <ChevronUp size={18} color="#94a3b8" /> : <ChevronDown size={18} color="#94a3b8" />}
             </button>
-            {expandProduct && <ProductList isGacha={false} products={products} categories={categories} activeCat={activeCat} setActiveCat={setActiveCat} cart={cart} gachaCart={gachaCart} gachaRemaining={gachaRemaining} onAdd={addToCart} onAddGacha={addToGachaCart} fmt={fmt} t={t} />}
+            {expandProduct && <ProductList isGacha={false} products={products} categories={categories} activeCat={activeCat} setActiveCat={setActiveCat} search={search} setSearch={setSearch} cart={cart} gachaCart={gachaCart} gachaRemaining={gachaRemaining} onAdd={addToCart} onAddGacha={addToGachaCart} fmt={fmt} t={t} />}
           </div>
         </>
       )}
@@ -631,7 +649,7 @@ export default function SaleInput({ onDone }) {
                   {t('sale_select_items')}
                   {gachaRemaining <= 0 && <span style={{ color: '#94a3b8', fontWeight: '400', fontSize: '12px', marginLeft: '6px' }}>수량 조절 가능</span>}
                 </div>
-                <ProductList isGacha={true} products={products} categories={categories} activeCat={activeCat} setActiveCat={setActiveCat} cart={cart} gachaCart={gachaCart} gachaRemaining={gachaRemaining} onAdd={addToCart} onAddGacha={addToGachaCart} fmt={fmt} t={t} />
+                <ProductList isGacha={true} products={products} categories={categories} activeCat={activeCat} setActiveCat={setActiveCat} search={search} setSearch={setSearch} cart={cart} gachaCart={gachaCart} gachaRemaining={gachaRemaining} onAdd={addToCart} onAddGacha={addToGachaCart} fmt={fmt} t={t} />
               </div>
             </>
           )}
