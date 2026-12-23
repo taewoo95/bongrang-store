@@ -1,4 +1,4 @@
-# 🏪 소규모 매장(플리마켓) 재고·판매 관리 PWA / Small Shop Inventory & Sales Manager
+# 🏪 모바일 간편 판매·재고 관리 / Mobile Sales & Inventory Manager
 
 > 🇰🇷 [한국어](#한국어) | 🇺🇸 [English](#english)
 
@@ -7,7 +7,7 @@
 ## 한국어
 
 ### 소개
-소규모 매장 플리마켓 셀러들을 위한 **재고 관리 및 판매 기록 PWA**입니다.  
+플리마켓 셀러를 위한 **모바일 간편 판매·재고 관리 앱**(PWA)입니다. 판매 현장에서 상품을 담아 판매를 기록하면 재고와 매출이 함께 관리됩니다.  
 별도 서버 없이 기기 내 로컬 저장소(localStorage)에 데이터를 저장하며, 스마트폰에 설치해 오프라인에서도 사용할 수 있습니다.
 
 특히 **뽑기(가챠) 판매**를 운영하는 매장에 최적화되어 있습니다.  
@@ -66,7 +66,7 @@
 ## English
 
 ### Overview
-A **lightweight inventory & sales management PWA** designed for small shops.  
+A **mobile sales & inventory manager (PWA)** for flea market sellers. Record sales on the spot and your stock and revenue update together.  
 All data is stored locally in the browser (localStorage) — no server or account required. Install it on your phone and use it offline.
 
 Especially optimized for shops running **Gacha (blind box) sales**.  
