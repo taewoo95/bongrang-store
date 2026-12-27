@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { getSales, getProducts, getCategories, getGachaSales } from '../store'
-import { TrendingUp, Award, AlertCircle, ChevronDown, ChevronUp, Clock, Tag } from 'lucide-react'
+import { TrendingUp, Award, AlertCircle, ChevronDown, ChevronUp, Clock, Tag, Search, X } from 'lucide-react'
 import { useLang } from '../LangContext'
 
 function toLocalDate(iso) {
@@ -18,6 +18,17 @@ function toLocalDate(iso) {
 }
 
 const medal = i => ['🥇','🥈','🥉'][i] ?? `${i+1}`
+
+// 컴포넌트 밖에 정의: 안에 두면 매 렌더마다 remount되어 입력창 포커스가 사라짐
+const Section = ({ icon, title, children }) => (
+  <div style={{ background: '#fff', borderRadius: '16px', padding: '18px', boxShadow: '0 1px 3px rgba(0,0,0,0.07)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+      {icon}
+      <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e293b' }}>{title}</h3>
+    </div>
+    {children}
+  </div>
+)
 
 export default function Analysis() {
   const { t, fmt } = useLang()
@@ -48,6 +59,7 @@ export default function Analysis() {
   const [showNeverSold, setShowNeverSold] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState(null)
   const [showAllProducts, setShowAllProducts] = useState(false)
+  const [rankSearch, setRankSearch] = useState('')
 
   const filtered = sales.filter(s => {
     const d = toLocalDate(s.time)
@@ -152,17 +164,11 @@ export default function Analysis() {
     </div>
   )
 
-  const Section = ({ icon, title, children }) => (
-    <div style={{ background: '#fff', borderRadius: '16px', padding: '18px', boxShadow: '0 1px 3px rgba(0,0,0,0.07)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-        {icon}
-        <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e293b' }}>{title}</h3>
-      </div>
-      {children}
-    </div>
-  )
-
   const noData = <p style={{ textAlign: 'center', color: '#94a3b8', padding: '20px 0', fontSize: '14px' }}>{t('anal_no_sales')}</p>
+
+  // 검색해도 전체 순위(메달·등수)는 유지
+  const rankQuery = rankSearch.trim().toLowerCase()
+  const rankedShown = productList.map((p, i) => ({ p, i })).filter(({ p }) => !rankQuery || p.name.toLowerCase().includes(rankQuery))
 
   return (
     <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -316,7 +322,24 @@ export default function Analysis() {
             </button>
           ))}
         </div>
-        {productList.length === 0 ? noData : (showAllProducts ? productList : productList.slice(0, 10)).map((p, i) => (
+        {productList.length > 0 && (
+          <div style={{ position: 'relative', marginBottom: '14px' }}>
+            <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+            <input
+              type="search" inputMode="search" enterKeyHint="search" value={rankSearch} onChange={e => setRankSearch(e.target.value)}
+              placeholder={t('search_placeholder')}
+              style={{ width: '100%', padding: '10px 36px 10px 34px', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: '16px', outline: 'none', background: '#fff' }}
+            />
+            {rankSearch && (
+              <button onClick={() => setRankSearch('')} aria-label="clear" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: '#94a3b8', display: 'flex', padding: '4px' }}>
+                <X size={16} />
+              </button>
+            )}
+          </div>
+        )}
+        {productList.length === 0 ? noData : rankedShown.length === 0 ? (
+          <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', padding: '16px 0' }}>{t('search_no_results')}</p>
+        ) : (rankQuery || showAllProducts ? rankedShown : rankedShown.slice(0, 10)).map(({ p, i }) => (
           <div key={p.name} style={{ marginBottom: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -345,7 +368,7 @@ export default function Analysis() {
             </div>
           </div>
         ))}
-        {productList.length > 10 && (
+        {!rankQuery && productList.length > 10 && (
           <button
             onClick={() => setShowAllProducts(v => !v)}
             style={{ width: '100%', marginTop: '4px', padding: '10px', background: '#f8fafc', borderRadius: '10px', fontSize: '13px', fontWeight: '600', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
